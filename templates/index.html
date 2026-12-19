@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgriLink Smart — Round 2 Prototype</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f7f5; color: #1d2b24; }
+    header { background: #1b4332; color: #fff; padding: 20px 28px; }
+    main { max-width: 1060px; margin: 24px auto; padding: 0 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    input, select, button { padding: 10px; border-radius: 6px; border: 1px solid #cbd5d0; font-size: 14px; }
+    button { background: #2d6a4f; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px; border-bottom: 1px solid #e3eae6; text-align: left; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+    .CRITICAL { background: #ffe3e3; color: #9b2226; }
+    .MODERATE { background: #fff3bf; color: #7f4f24; }
+    .NORMAL { background: #d8f3dc; color: #1b4332; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AgriLink Smart</h1>
+    <p>Farm-Gate Triage, Grade-B Matching &amp; Cold-Storage Routing — By Ch.Jaswanth</p>
+  </header>
+  <main>
+    <section class="stats">
+      <div class="card"><strong>Active Lots</strong><div style="font-size:24px">{{ lots|length }}</div></div>
+      <div class="card"><strong>Total Volume</strong><div style="font-size:24px">{{ total_kg }} kg</div></div>
+      <div class="card"><strong>Critical Triage (&le;2 days)</strong><div style="font-size:24px">{{ critical_count }}</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Log Harvest Lot</h2>
+      <form method="post">
+        <input name="farmer_name" placeholder="Farmer / FPO Name" required>
+        <select name="crop">
+          <option>Tomato</option>
+          <option>Onion</option>
+          <option>Mango</option>
+          <option>Banana</option>
+          <option>Okra</option>
+        </select>
+        <input name="quantity_kg" type="number" min="1" step="1" placeholder="Quantity (kg)" required>
+        <select name="grade">
+          <option value="Grade-B">Grade-B (Processor)</option>
+          <option value="Grade-A">Grade-A (Premium)</option>
+        </select>
+        <input name="location" placeholder="Cluster / District" required>
+        <input name="shelf_life_days" type="number" min="1" max="30" placeholder="Shelf Life (days)" required>
+        <button type="submit">Add &amp; Triage</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Priority Queue (Most Urgent First)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Urgency</th><th>Lot</th><th>Qty</th><th>Grade</th><th>Ref Mandi</th><th>Routing Recommendation</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lot in lots %}
+          <tr>
+            <td><span class="badge {{ lot.urgency_label }}">{{ lot.urgency_label }} ({{ lot.shelf_life_days }}d)</span></td>
+            <td><strong>{{ lot.crop }}</strong><br><small>{{ lot.farmer_name }} • {{ lot.location }}</small></td>
+            <td>{{ lot.quantity_kg }} kg</td>
+            <td>{{ lot.grade }}</td>
+            <td>~₹{{ lot.ref_price }}/kg</td>
+            <td>{{ lot.recommendation }}</td>
+            <td>{{ lot.status }}</td>
+            <td>
+              {% if lot.status != "Delivered" %}
+              <form method="post" action="{{ url_for('advance_status', lot_id=lot.id) }}">
+                <button type="submit">Advance</button>
+              </form>
+              {% else %}
+              Done
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
